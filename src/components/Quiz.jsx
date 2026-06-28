@@ -12,14 +12,51 @@ export default function Quiz({ slide, onVerify }) {
   const q = quizzes[quizIndex];
   const totalQuizzes = quizzes.length;
 
-  // Reset when slide changes
+  // Restore quiz progress when slide changes
   useEffect(() => {
-    setQuizIndex(0);
+    const savedIndexVal = localStorage.getItem('tm_quiz_index_' + slide.id);
+    const isCompleted = localStorage.getItem('tm_quiz_completed_' + slide.id) === 'true';
+    
+    let savedIndex = savedIndexVal ? parseInt(savedIndexVal) : 0;
+    
+    if (isCompleted) {
+      setQuizIndex(0);
+    } else {
+      if (savedIndex >= quizzes.length) {
+        savedIndex = 0;
+      }
+      setQuizIndex(savedIndex);
+    }
+    
     setSelectedOption(null);
     setNumValue("");
     setStatus("idle");
     setShake(false);
   }, [slide.id]);
+
+  // Pre-fill answers for already completed quiz questions
+  useEffect(() => {
+    const savedIndexVal = localStorage.getItem('tm_quiz_index_' + slide.id);
+    const savedQuizIndex = savedIndexVal ? parseInt(savedIndexVal) : 0;
+    const isCompleted = localStorage.getItem('tm_quiz_completed_' + slide.id) === 'true';
+
+    if (isCompleted || quizIndex < savedQuizIndex) {
+      const currentQ = quizzes[quizIndex];
+      if (currentQ) {
+        if (currentQ.options) {
+          const correctIdx = currentQ.options.findIndex(opt => opt.isCorrect);
+          setSelectedOption(correctIdx !== -1 ? correctIdx : null);
+        } else if (currentQ.correctAnswer !== undefined) {
+          setNumValue(currentQ.correctAnswer.toString());
+        }
+        setStatus("correct");
+      }
+    } else {
+      setSelectedOption(null);
+      setNumValue("");
+      setStatus("idle");
+    }
+  }, [quizIndex, slide.id]);
 
   if (!q) return null;
 
@@ -32,6 +69,7 @@ export default function Quiz({ slide, onVerify }) {
       // Move to next quiz question or finish
       const nextIndex = quizIndex + 1;
       if (nextIndex < totalQuizzes) {
+        localStorage.setItem('tm_quiz_index_' + slide.id, nextIndex);
         setQuizIndex(nextIndex);
         setSelectedOption(null);
         setNumValue("");
@@ -39,6 +77,8 @@ export default function Quiz({ slide, onVerify }) {
         setShake(false);
         onVerify("retry"); // reset mascot speech
       } else {
+        localStorage.setItem('tm_quiz_index_' + slide.id, totalQuizzes);
+        localStorage.setItem('tm_quiz_completed_' + slide.id, 'true');
         onVerify("continue");
       }
       return;
@@ -127,6 +167,23 @@ export default function Quiz({ slide, onVerify }) {
 
       <div className="quiz-question mb-2 fs-6 fw-bold">{q.question}</div>
 
+      {q.image && (
+        <div className="quiz-image-container text-center mb-3">
+          <img 
+            src={q.image} 
+            alt="Quiz Diagram" 
+            style={{ 
+              maxWidth: '100%', 
+              maxHeight: '160px', 
+              borderRadius: '8px', 
+              border: '1px solid var(--border-color)',
+              background: '#ffffff',
+              padding: '6px'
+            }} 
+          />
+        </div>
+      )}
+
       <div className="quiz-options d-flex flex-column gap-2 mb-3">
         {q.options ? (
           q.options.map((opt, i) => (
@@ -157,8 +214,9 @@ export default function Quiz({ slide, onVerify }) {
 
       {/* Explanation */}
       {(status === "correct" || status === "show-answer") && (
-        <div className="explanation-box p-2 rounded mb-3 border border-success" style={{ background: 'rgba(16, 185, 129, 0.08)', fontSize: '0.85rem', color: '#a7f3d0' }}>
-          <strong>Explanation:</strong> {q.explanation}
+        <div className="explanation-box p-3 rounded mb-3 border border-success">
+          <strong className="explanation-title">Explanation:</strong>
+          <div className="explanation-text">{q.explanation}</div>
         </div>
       )}
 
@@ -174,22 +232,13 @@ export default function Quiz({ slide, onVerify }) {
             </button>
           </div>
         ) : (
-          <>
-            <button
-              className="btn btn-secondary py-1.5 px-3 fs-7"
-              onClick={handleSkip}
-              disabled={status === "correct" || status === "show-answer"}
-            >
-              Skip
-            </button>
-            <button
-              className="btn btn-primary py-1.5 px-3 fs-7"
-              onClick={handleCheck}
-              disabled={status === "idle" && isButtonDisabled}
-            >
-              {status === "idle" ? "Check Answer" : continueLabel}
-            </button>
-          </>
+          <button
+            className="btn btn-primary py-1.5 px-3 fs-7 ms-auto"
+            onClick={handleCheck}
+            disabled={status === "idle" && isButtonDisabled}
+          >
+            {status === "idle" ? "Check Answer" : continueLabel}
+          </button>
         )}
       </div>
     </div>

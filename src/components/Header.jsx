@@ -1,6 +1,6 @@
 import React from 'react';
 
-export default function Header({ xp, streak, soundEnabled, setSoundEnabled, onReset, onLogoClick }) {
+export default function Header({ xp, streak, soundEnabled, setSoundEnabled, isLightTheme, onThemeToggle, onReset, onLogoClick }) {
   return (
     <header className="glass-panel d-flex align-items-center justify-content-between px-4 py-2 border-bottom">
       {/* Logo */}
@@ -28,13 +28,25 @@ export default function Header({ xp, streak, soundEnabled, setSoundEnabled, onRe
           )}
         </button>
 
-        {/* Streak */}
-        <div className="stat-badge streak-badge" title="Daily streak tracker">
-          <svg style={{ width: '18px', height: '18px', fill: 'currentColor' }} viewBox="0 0 24 24">
-            <path d="M17.55 11.2C16 9.7 16.1 7.4 16.2 5.6c0-1.7-1-3.2-2.6-3.8-1.7-.7-3.6-.1-4.7 1.3L4.2 9.6c-2.3 2.8-2 6.9.7 9.3 2.7 2.4 6.9 2.1 9.2-.7l3.8-4.7c1.1-1.3.8-3.4-.4-4.3zM12 18c-2.2 0-4-1.8-4-4s4-5 4-5 4 2.8 4 5-1.8 4-4 4z"/>
-          </svg>
-          <span>{streak} day streak</span>
-        </div>
+        {/* Theme Toggle Button */}
+        <button 
+          className="theme-toggle-btn btn btn-link p-2" 
+          onClick={onThemeToggle}
+          title="Toggle Light/Dark Theme"
+        >
+          {isLightTheme ? (
+            /* Sun Icon */
+            <svg style={{ width: '18px', height: '18px', fill: 'currentColor' }} viewBox="0 0 24 24">
+              <path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0s-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0s-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0s.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41s-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06zM7.05 18.01c.39-.39.39-1.03 0-1.41s-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41s1.03.39 1.41 0l1.06-1.06z"/>
+            </svg>
+          ) : (
+            /* Moon Icon */
+            <svg style={{ width: '18px', height: '18px', fill: 'currentColor' }} viewBox="0 0 24 24">
+              <path d="M12.3 22h-.1c-5.5 0-10-4.5-10-10 0-4.8 3.5-8.9 8.2-9.8.6-.1 1.2.3 1.3.8.1.6-.2 1.2-.8 1.3-3.7.7-6.5 3.9-6.5 7.7 0 4.4 3.6 8 8 8 3.8 0 7-2.8 7.7-6.5.1-.6.7-.9 1.3-.8.6.1 1 .7.8 1.3-.9 4.7-5 8.2-9.9 8.2z"/>
+            </svg>
+          )}
+        </button>
+
 
         {/* XP */}
         <div className="stat-badge xp-badge" title="Your Experience Points">

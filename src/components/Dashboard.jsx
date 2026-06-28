@@ -1,12 +1,12 @@
 import React from 'react';
 
 export default function Dashboard({ lessons, unlockedLessons, xp, onLessonStart }) {
-  // Leaderboard ranking logic
-  const getRank = () => {
-    if (xp >= 340) return { num: "1 🏆", text: "1st" };
-    if (xp >= 180) return { num: "2 🥈", text: "2nd" };
-    return { num: "3", text: "3rd" };
-  };
+  const players = [
+    { name: "BinaryNinja 🐉", xp: 340, isUser: false },
+    { name: "GraphExplorer 🧭", xp: 180, isUser: false },
+    { name: "You (Student)", xp: xp, isUser: true }
+  ];
+  players.sort((a, b) => b.xp - a.xp);
 
   return (
     <main id="dashboard-view" className="dashboard-container py-4">
@@ -54,43 +54,41 @@ export default function Dashboard({ lessons, unlockedLessons, xp, onLessonStart 
 
         {/* Sidebar panels */}
         <div className="sidebar-panel glass-panel p-4 d-flex flex-column gap-4">
-          {/* Quests section */}
-          <div className="sidebar-section">
-            <h3 className="fw-bold mb-3 pb-2 border-bottom text-white fs-5">🎯 Daily Quests</h3>
-            <div className="quest-item d-flex align-items-center gap-3 p-3 border rounded mb-2">
-              <span className="quest-bullet">✓</span>
-              <div className="quest-details">
-                <strong className="text-white">Initiation</strong>
-                <span className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Start your first lesson</span>
-              </div>
-            </div>
-            <div className={`quest-item d-flex align-items-center gap-3 p-3 border rounded ${xp < 50 ? 'locked opacity-50' : ''}`}>
-              <span className="quest-bullet">{xp >= 50 ? '✓' : '○'}</span>
-              <div className="quest-details">
-                <strong className="text-white">Perfect Traversal</strong>
-                <span className="text-muted d-block" style={{ fontSize: '0.75rem' }}>Achieve 50 XP to unlock</span>
-              </div>
-            </div>
-          </div>
 
           {/* Leaderboard section */}
           <div className="sidebar-section">
             <h3 className="fw-bold mb-3 pb-2 border-bottom text-white fs-5">🏆 Leaderboard</h3>
-            <div className="leaderboard-item top-rank d-flex align-items-center gap-3 p-2 rounded mb-2" style={{ background: 'rgba(251, 191, 36, 0.08)', border: '1px solid rgba(251, 191, 36, 0.15)' }}>
-              <span className="rank fw-bold text-warning">1 🏆</span>
-              <span className="rank-name flex-grow-1 text-white">BinaryNinja 🐉</span>
-              <span className="rank-xp text-info fw-bold">340 XP</span>
-            </div>
-            <div className="leaderboard-item d-flex align-items-center gap-3 p-2 rounded mb-2" style={{ background: xp >= 180 ? 'rgba(99, 102, 241, 0.1)' : 'transparent', border: xp >= 180 ? '1px solid rgba(99, 102, 241, 0.25)' : 'none' }}>
-              <span className="rank fw-bold text-muted">{xp >= 340 ? '2' : '2'}</span>
-              <span className="rank-name flex-grow-1 text-white">GraphExplorer 🧭</span>
-              <span className="rank-xp text-info fw-bold">180 XP</span>
-            </div>
-            <div className="leaderboard-item active-user d-flex align-items-center gap-3 p-2 rounded" style={{ background: xp < 180 ? 'rgba(99, 102, 241, 0.1)' : 'transparent', border: xp < 180 ? '1px solid rgba(99, 102, 241, 0.25)' : 'none' }}>
-              <span className="rank fw-bold text-muted" style={{ color: 'var(--color-primary)' }}>{getRank().num}</span>
-              <span className="rank-name flex-grow-1 fw-bold text-white">You (Student)</span>
-              <span className="rank-xp text-info fw-bold">{xp} XP</span>
-            </div>
+            {players.map((p, idx) => {
+              const rankNum = idx + 1;
+              let rankBadge = `${rankNum}`;
+              if (rankNum === 1) rankBadge = "1 🏆";
+              else if (rankNum === 2) rankBadge = "2 🥈";
+              else if (rankNum === 3) rankBadge = "3 🥉";
+
+              const isTop = rankNum === 1;
+              
+              let bg = 'transparent';
+              let border = 'none';
+              if (p.isUser) {
+                bg = 'rgba(99, 102, 241, 0.1)';
+                border = '1px solid rgba(99, 102, 241, 0.25)';
+              } else if (isTop) {
+                bg = 'rgba(251, 191, 36, 0.08)';
+                border = '1px solid rgba(251, 191, 36, 0.15)';
+              }
+
+              return (
+                <div 
+                  key={p.name}
+                  className={`leaderboard-item d-flex align-items-center gap-3 p-2 rounded mb-2 ${p.isUser ? 'active-user' : ''} ${isTop ? 'top-rank' : ''}`}
+                  style={{ background: bg, border: border }}
+                >
+                  <span className={`rank fw-bold ${isTop ? 'text-warning' : 'text-muted'}`}>{rankBadge}</span>
+                  <span className={`rank-name flex-grow-1 text-white ${p.isUser ? 'fw-bold' : ''}`}>{p.name}</span>
+                  <span className="rank-xp text-info fw-bold">{p.xp} XP</span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>

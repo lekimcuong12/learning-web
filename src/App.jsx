@@ -10,7 +10,41 @@ export default function App() {
   const [xp, setXp] = useState(0);
   const [streak, setStreak] = useState(0);
   const [unlockedLessons, setUnlockedLessons] = useState([1]);
+  const [isFirstCompletion, setIsFirstCompletion] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [isLightTheme, setIsLightTheme] = useState(() => {
+    try {
+      const savedTheme = localStorage.getItem('tm_theme');
+      return savedTheme === 'light';
+    } catch (e) {
+      return false;
+    }
+  });
+
+  // Apply theme class to body
+  useEffect(() => {
+    try {
+      if (isLightTheme) {
+        document.body.classList.add('light-theme');
+      } else {
+        document.body.classList.remove('light-theme');
+      }
+    } catch (e) {
+      console.error(e);
+    }
+  }, [isLightTheme]);
+
+  const toggleTheme = () => {
+    setIsLightTheme(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('tm_theme', next ? 'light' : 'dark');
+      } catch (e) {
+        console.error(e);
+      }
+      return next;
+    });
+  };
 
   // Layout routing state
   const [currentLesson, setCurrentLesson] = useState(null);
@@ -193,10 +227,13 @@ export default function App() {
     };
   }, []);
 
-  // Set visual mode back to learn when switching slides
+  // Set visual mode back to learn and save slide index when switching slides
   useEffect(() => {
     setWorkspaceMode('learn');
-  }, [currentSlideIndex]);
+    if (currentLesson) {
+      localStorage.setItem('tm_slide_index_' + currentLesson.id, currentSlideIndex);
+    }
+  }, [currentSlideIndex, currentLesson]);
 
   // --- ACTIONS ---
   const handleVerify = (actionType, desc = "") => {
@@ -212,6 +249,9 @@ export default function App() {
     else if (actionType === "incorrect") {
       playAppSound('error');
       setSpeechState('incorrect');
+      const newXp = Math.max(0, xp - 5);
+      setXp(newXp);
+      saveState(newXp, streak, unlockedLessons, soundEnabled);
     } 
     
     else if (actionType === "retry") {
@@ -232,21 +272,28 @@ export default function App() {
       } else {
         // Complete Lesson
         const nextId = currentLesson.id + 1;
+        const alreadyCompleted = unlockedLessons.includes(nextId);
+        
         let newUnlock = [...unlockedLessons];
         if (!newUnlock.includes(nextId)) {
           newUnlock.push(nextId);
         }
         
-        const newXp = xp + 50;
-        const newStreak = streak + 1;
-
-        setXp(newXp);
-        setStreak(newStreak);
-        setUnlockedLessons(newUnlock);
-        localStorage.setItem('tm_last_completed', new Date().toISOString());
-        saveState(newXp, newStreak, newUnlock, soundEnabled);
+        if (!alreadyCompleted) {
+          const newXp = xp + 50;
+          const newStreak = streak + 1;
+          setXp(newXp);
+          setStreak(newStreak);
+          setUnlockedLessons(newUnlock);
+          localStorage.setItem('tm_last_completed', new Date().toISOString());
+          saveState(newXp, newStreak, newUnlock, soundEnabled);
+          playAppSound('fanfare');
+        } else {
+          setUnlockedLessons(newUnlock);
+          saveState(xp, streak, newUnlock, soundEnabled);
+          playAppSound('success');
+        }
         
-        playAppSound('fanfare');
         // Show congrats modal
         setCurrentSlideIndex(currentLesson.slides.length);
       }
@@ -264,7 +311,17 @@ export default function App() {
 
   const handleLessonStart = (lesson) => {
     setCurrentLesson(lesson);
-    setCurrentSlideIndex(0);
+    const isCompleted = unlockedLessons.includes(lesson.id + 1);
+    setIsFirstCompletion(!isCompleted);
+    
+    let savedSlide = 0;
+    if (!isCompleted) {
+      savedSlide = parseInt(localStorage.getItem('tm_slide_index_' + lesson.id) || '0');
+      if (savedSlide >= lesson.slides.length) {
+        savedSlide = 0;
+      }
+    }
+    setCurrentSlideIndex(savedSlide);
     setSpeechState('idle');
     setWorkspaceMode('learn');
   };
@@ -296,6 +353,8 @@ export default function App() {
           setSoundEnabled(val);
           saveState(xp, streak, unlockedLessons, val);
         }}
+        isLightTheme={isLightTheme}
+        onThemeToggle={toggleTheme}
         onReset={handleReset}
         onLogoClick={exitLesson}
       />
@@ -379,40 +438,43 @@ export default function App() {
             )}
           </section>
 
-          {/* Right panel: Graphic visualizer AND quiz split layout */}
+          {/* Right panel: Graphic visualizer OR quiz layout */}
           <section className="pane-right d-flex flex-column">
             {currentSlide && (
               <>
-                {/* Visualizer occupies 100% in learn mode, or 55% in quiz mode */}
-                <div 
-                  className="visualizer-container-split" 
-                  style={{ 
-                    height: workspaceMode === 'learn' ? '100%' : '55%', 
-                    width: '100%', 
-                    position: 'relative',
-                    transition: 'height 0.3s cubic-bezier(0.4, 0, 0.2, 1)' 
-                  }}
-                >
-                  <Visualizer visualType={currentSlide.visualType} />
-                </div>
-
-                {/* Quiz card slides in at the bottom (45% height) in quiz mode */}
-                {workspaceMode === 'quiz' && (
+                {/* Visualizer occupies 100% in learn mode */}
+                {workspaceMode === 'learn' ? (
+                  <div 
+                    className="visualizer-container-split" 
+                    style={{ 
+                      height: '100%', 
+                      width: '100%', 
+                      position: 'relative'
+                    }}
+                  >
+                    <Visualizer visualType={currentSlide.visualType} soundEnabled={soundEnabled} />
+                  </div>
+                ) : (
+                  /* Quiz occupies 100% in quiz mode and is centered */
                   <div 
                     className="quiz-container-split"
                     style={{ 
-                      height: '45%', 
+                      height: '100%', 
                       width: '100%', 
                       overflowY: 'auto',
-                      borderTop: '1px solid var(--border-color)',
                       background: 'rgba(9, 12, 21, 0.6)',
-                      animation: 'slide-up-quiz 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards'
+                      animation: 'slide-up-quiz 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center'
                     }}
                   >
-                    <Quiz 
-                      slide={currentSlide}
-                      onVerify={handleVerify}
-                    />
+                    <div style={{ width: '100%', maxWidth: '600px' }}>
+                      <Quiz 
+                        slide={currentSlide}
+                        onVerify={handleVerify}
+                      />
+                    </div>
                   </div>
                 )}
               </>
@@ -432,11 +494,11 @@ export default function App() {
             <div className="congrats-rewards d-flex gap-3 mb-4">
               <div className="reward-card xp p-3 rounded text-center">
                 <div style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase' }}>XP Gained</div>
-                <div className="reward-val">+50 XP</div>
+                <div className="reward-val">{isFirstCompletion ? "+50 XP" : "+0 XP (Claimed)"}</div>
               </div>
               <div className="reward-card streak p-3 rounded text-center">
                 <div style={{ fontSize: '0.75rem', fontWeight: 600, textTransform: 'uppercase' }}>Streak</div>
-                <div className="reward-val">+1 day</div>
+                <div className="reward-val">{isFirstCompletion ? "+1 day" : "+0 days"}</div>
               </div>
             </div>
 

@@ -38,6 +38,10 @@ class TreeVisualizerClass {
       cancelAnimationFrame(this.animationId);
       this.animationId = null;
     }
+    if (this.autoSlideInterval) {
+      clearInterval(this.autoSlideInterval);
+      this.autoSlideInterval = null;
+    }
     // Clean up inline UI added dynamically
     const dynamicUis = document.querySelectorAll('.dynamic-visualizer-ui');
     dynamicUis.forEach(el => el.remove());
@@ -220,6 +224,7 @@ class TreeVisualizerClass {
   }
 
   playAudioCue(type) {
+    if (!this.soundEnabled) return;
     try {
       const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       const osc = audioCtx.createOscillator();
@@ -353,10 +358,10 @@ class TreeVisualizerClass {
           this.state.cycleTimer++;
           if (this.state.cycleTimer === 180) {
             this.state.showCycleEdge = true;
-            this.state.alertFlash = 60;
+            this.state.alertFlash = 600; // Show the red alert banner for 10 seconds
             this.state.alertMsg = "CYCLE DETECTED: GRAPH IS NO LONGER A TREE!";
             this.playAudioCue('error');
-          } else if (this.state.cycleTimer === 300) {
+          } else if (this.state.cycleTimer === 780) { // 180 + 600 frames = 780
             this.state.showCycleEdge = false;
             this.state.cycleTimer = 0;
           }
@@ -675,19 +680,20 @@ class TreeVisualizerClass {
 
     const overlay = document.createElement('div');
     overlay.className = 'canvas-overlay bottom-center dynamic-visualizer-ui glass-panel';
-    overlay.style.width = '240px';
+    overlay.style.width = '360px';
+    overlay.style.padding = '1.25rem';
     overlay.innerHTML = `
-      <div class="overlay-title">Scan Levels Scanner</div>
+      <div class="overlay-title" style="font-size: 1rem; font-weight: 700; margin-bottom: 0.75rem;">Scan Levels</div>
       <div class="level-slider-container">
-        <input type="range" class="level-slider" id="levelScanSlider" min="0" max="3" value="0">
-        <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:600; color: var(--text-secondary);">
+        <input type="range" class="level-slider" id="levelScanSlider" min="0" max="3" value="0" style="width: 100%; height: 10px; margin: 12px 0;">
+        <div style="display:flex; justify-content:space-between; font-size:0.85rem; font-weight:600; color: var(--text-secondary);">
           <span>Lvl 0</span>
           <span>Lvl 1</span>
           <span>Lvl 2</span>
           <span>Lvl 3</span>
         </div>
       </div>
-      <div style="font-size:0.85rem; margin-top:0.6rem; border-top:1px solid var(--border-color); padding-top:0.4rem; display:flex; justify-content:space-between;">
+      <div style="font-size:0.9rem; margin-top:0.8rem; border-top:1px solid var(--border-color); padding-top:0.6rem; display:flex; justify-content:space-between;">
         <span>Tree Height: <strong class="metric-highlight">3</strong></span>
         <span>Scanning Lvl: <strong id="scanVal" class="metric-success">0</strong></span>
       </div>
@@ -697,13 +703,29 @@ class TreeVisualizerClass {
     const slider = document.getElementById('levelScanSlider');
     const scanText = document.getElementById('scanVal');
     this.state.currentLvl = 0;
+
+    const startAutoSlide = () => {
+      if (this.autoSlideInterval) clearInterval(this.autoSlideInterval);
+      this.autoSlideInterval = setInterval(() => {
+        this.state.currentLvl = (this.state.currentLvl + 1) % 4;
+        if (slider) {
+          slider.value = this.state.currentLvl;
+        }
+        if (scanText) {
+          scanText.innerText = this.state.currentLvl;
+        }
+      }, 10000);
+    };
     
     if (slider) {
       slider.oninput = (e) => {
         this.state.currentLvl = parseInt(e.target.value);
         if (scanText) scanText.innerText = this.state.currentLvl;
+        startAutoSlide();
       };
     }
+
+    startAutoSlide();
 
     const loop = () => {
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
@@ -764,10 +786,20 @@ class TreeVisualizerClass {
     const w = this.canvas.width;
     const h = this.canvas.height;
 
+    // Start with 5 pre-populated nodes to show a nice tree layout and demonstrate n-1 edges on load
     this.nodes = [
-      { id: 0, x: w/2, y: h/2 - 80, label: "Root", vx: 0, vy: 0 }
+      { id: 0, x: w/2, y: h/2 - 120, label: "Root", vx: 0, vy: 0 },
+      { id: 1, x: w/2 - 85, y: h/2 - 40, label: "#1", vx: 0, vy: 0 },
+      { id: 2, x: w/2 + 85, y: h/2 - 40, label: "#2", vx: 0, vy: 0 },
+      { id: 3, x: w/2 - 130, y: h/2 + 40, label: "#3", vx: 0, vy: 0 },
+      { id: 4, x: w/2 + 130, y: h/2 + 40, label: "#4", vx: 0, vy: 0 }
     ];
-    this.edges = [];
+    this.edges = [
+      { u: 0, v: 1 },
+      { u: 0, v: 2 },
+      { u: 1, v: 3 },
+      { u: 2, v: 4 }
+    ];
     this.state.hoverNode = null;
     this.state.selectedNodes = [];
     this.state.uniquePath = [];
@@ -780,8 +812,8 @@ class TreeVisualizerClass {
     overlay.innerHTML = `
       <div class="overlay-title">Dynamic Tree Growth</div>
       <div class="overlay-metric">
-        Nodes (n): <span class="metric-highlight" id="lbl-n">1</span> | 
-        Edges (e): <span class="metric-success" id="lbl-e">0</span>
+        Nodes (n): <span class="metric-highlight" id="lbl-n">5</span> | 
+        Edges (e): <span class="metric-success" id="lbl-e">4</span>
       </div>
       <div style="margin-top:0.6rem; display:flex; gap:0.5rem;">
         <button class="btn-visualizer btn btn-sm btn-primary" id="btn-add-node">+ Add Node</button>
@@ -1668,7 +1700,7 @@ class TreeVisualizerClass {
   }
 }
 
-export default function Visualizer({ visualType }) {
+export default function Visualizer({ visualType, soundEnabled }) {
   const canvasRef = useRef(null);
   const visualizerInstance = useRef(null);
 
@@ -1677,6 +1709,7 @@ export default function Visualizer({ visualType }) {
     
     // Instantiate new instance
     const vis = new TreeVisualizerClass(canvasRef.current);
+    vis.soundEnabled = soundEnabled;
     visualizerInstance.current = vis;
     vis.start(visualType);
 
@@ -1689,9 +1722,37 @@ export default function Visualizer({ visualType }) {
     };
   }, [visualType]);
 
+  // Dynamically toggle audio on mute changes without resetting layout
+  useEffect(() => {
+    if (visualizerInstance.current) {
+      visualizerInstance.current.soundEnabled = soundEnabled;
+    }
+  }, [soundEnabled]);
+
+  const isTerminology = visualType && visualType.includes("terminology-tree");
+
   return (
-    <div className="canvas-wrapper w-100 h-100">
+    <div className="canvas-wrapper w-100 h-100" style={{ position: 'relative' }}>
       <canvas ref={canvasRef} id="visualizer-canvas" />
+
+      {isTerminology && (
+        <div className="terminology-overlay glass-panel p-3 shadow">
+          <div className="terminology-note">
+            💡 Hover over a term to highlight it in the tree diagram:
+          </div>
+          <div className="d-flex flex-wrap gap-2" id="term-list-react">
+            <button className="term-item btn btn-outline-secondary btn-sm px-2.5 py-1.5 fs-7 fw-semibold" data-term="root" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>Root</button>
+            <button className="term-item btn btn-outline-secondary btn-sm px-2.5 py-1.5 fs-7 fw-semibold" data-term="node" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>Node / Vertex</button>
+            <button className="term-item btn btn-outline-secondary btn-sm px-2.5 py-1.5 fs-7 fw-semibold" data-term="edge" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>Edge</button>
+            <button className="term-item btn btn-outline-secondary btn-sm px-2.5 py-1.5 fs-7 fw-semibold" data-term="leaf" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>Leaf</button>
+            <button className="term-item btn btn-outline-secondary btn-sm px-2.5 py-1.5 fs-7 fw-semibold" data-term="internal" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>Internal Node</button>
+            <button className="term-item btn btn-outline-secondary btn-sm px-2.5 py-1.5 fs-7 fw-semibold" data-term="parent-child" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>Parent &amp; Child</button>
+            <button className="term-item btn btn-outline-secondary btn-sm px-2.5 py-1.5 fs-7 fw-semibold" data-term="sibling" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>Sibling</button>
+            <button className="term-item btn btn-outline-secondary btn-sm px-2.5 py-1.5 fs-7 fw-semibold" data-term="ancestor" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>Ancestor</button>
+            <button className="term-item btn btn-outline-secondary btn-sm px-2.5 py-1.5 fs-7 fw-semibold" data-term="descendant" style={{ border: '1px solid rgba(255,255,255,0.08)' }}>Descendant</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

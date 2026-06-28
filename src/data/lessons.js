@@ -52,17 +52,17 @@ export const lessonsData = [
         title: "2. Essential Tree Terminology",
         type: "terminology",
         content: `
-          <p>To talk about trees, you must know these key terms. Hover over each term below or click them to highlight the corresponding parts of the tree diagram on the right!</p>
-          <div class="d-flex flex-wrap gap-2 mt-3" id="term-list-react">
-            <div class="term-item px-2 py-1 border rounded" data-term="root"><strong>Root:</strong> The topmost node. A tree has exactly 1 root.</div>
-            <div class="term-item px-2 py-1 border rounded" data-term="node"><strong>Node / Vertex:</strong> The elements holding data (circles).</div>
-            <div class="term-item px-2 py-1 border rounded" data-term="edge"><strong>Edge:</strong> The lines connecting nodes.</div>
-            <div class="term-item px-2 py-1 border rounded" data-term="leaf"><strong>Leaf:</strong> A bottom-most node with 0 children.</div>
-            <div class="term-item px-2 py-1 border rounded" data-term="internal"><strong>Internal Node:</strong> A node with at least 1 child (not a leaf).</div>
-            <div class="term-item px-2 py-1 border rounded" data-term="parent-child"><strong>Parent &amp; Child:</strong> Parent is directly above and connected; Child is directly below.</div>
-            <div class="term-item px-2 py-1 border rounded" data-term="sibling"><strong>Sibling:</strong> Nodes sharing the same parent.</div>
-            <div class="term-item px-2 py-1 border rounded" data-term="ancestor"><strong>Ancestor:</strong> All nodes along the path from Root to a node.</div>
-            <div class="term-item px-2 py-1 border rounded" data-term="descendant"><strong>Descendant:</strong> All nodes below a node in its subtrees.</div>
+          <p>To talk about trees, you must know these key terms. Study their definitions below, and use the interactive tool on the right to see where they are located on the tree diagram:</p>
+          <div class="terminology-definitions mt-3" style="display: flex; flex-direction: column; gap: 0.75rem;">
+            <div><strong>Root:</strong> The topmost node. A tree has exactly 1 root.</div>
+            <div><strong>Node / Vertex:</strong> The elements holding data (circles).</div>
+            <div><strong>Edge:</strong> The lines connecting nodes.</div>
+            <div><strong>Leaf:</strong> A bottom-most node with 0 children.</div>
+            <div><strong>Internal Node:</strong> A node with at least 1 child (not a leaf).</div>
+            <div><strong>Parent &amp; Child:</strong> Parent is directly above and connected; Child is directly below.</div>
+            <div><strong>Sibling:</strong> Nodes sharing the same parent.</div>
+            <div><strong>Ancestor:</strong> All nodes along the path from Root to a node.</div>
+            <div><strong>Descendant:</strong> All nodes below a node in its subtrees.</div>
           </div>
         `,
         visualType: "terminology-tree",
@@ -128,8 +128,9 @@ export const lessonsData = [
           {
             question: "What is the Height of the Tree shown in the diagram?",
             type: "number-input",
+            image: "/tree_metrics_diagram.png",
             correctAnswer: 3,
-            explanation: "The highest level index is Level 3 (containing nodes K, L, M), so the height of the tree is 3."
+            explanation: "Level of Nodes:\n  • Level 0: A\n  • Level 1: B, C, D\n  • Level 2: E, F, G, H, I, J\n  • Level 3: K, L, M\n\n→ Height of the Tree: The highest level is 3, so the height of the tree is 3."
           }
         ]
       }
