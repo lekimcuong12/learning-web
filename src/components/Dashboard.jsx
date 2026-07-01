@@ -45,7 +45,7 @@ export default function Dashboard({ lessons, unlockedLessons, xp, onLessonStart 
                   ) : (
                     <span className="course-node-num">{l.id}</span>
                   )}
-                  <div className="node-tooltip">{l.title.split(':')[0]}</div>
+                  <div className="node-tooltip">{l.title}</div>
                 </div>
               </div>
             );

@@ -383,7 +383,7 @@ export default function App() {
               {currentSlide && (
                 <>
                   <div style={{ fontSize: '0.8rem', color: 'var(--color-primary)', fontWeight: 700, marginBottom: '0.5rem', textTransform: 'uppercase', letterSpacing: '1px' }}>
-                    {currentLesson.title.split(':')[0]}
+                    {currentLesson.title}
                   </div>
                   <h2 className="slide-title mb-3 fs-3">{currentSlide.title}</h2>
                   <div className="slide-body fs-6 mb-4" dangerouslySetInnerHTML={{ __html: currentSlide.content }} />

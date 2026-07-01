@@ -207,7 +207,9 @@ class TreeVisualizerClass {
 
   drawAlertBanner() {
     if (this.state.alertFlash > 0) {
-      this.state.alertFlash--;
+      if (this.state.alertFlash < 99999) {
+        this.state.alertFlash--;
+      }
       const alpha = Math.min(1, this.state.alertFlash / 30);
       const ctx = this.ctx;
       const w = this.canvas.width;
@@ -307,6 +309,44 @@ class TreeVisualizerClass {
       this.state.showCycleEdge = false;
     }
 
+    if (showCycle) {
+      const overlay = document.createElement('div');
+      overlay.className = 'canvas-overlay bottom-center dynamic-visualizer-ui glass-panel';
+      overlay.style.width = '300px';
+      overlay.innerHTML = `
+        <div class="overlay-title">Cycle Demonstration</div>
+        <div style="margin:0.4rem 0; display:flex; justify-content:center;">
+          <button class="btn-visualizer btn btn-sm btn-primary" id="btn-toggle-cycle" style="width: 100%;">
+            🔗 Add Edge (Create Cycle)
+          </button>
+        </div>
+        <div style="font-size:0.8rem; color:var(--text-muted); margin-top:0.4rem; text-align:center;">
+          Click the button to manually add an edge between node 4 and node 5.
+        </div>
+      `;
+      this.canvas.parentNode.appendChild(overlay);
+
+      const toggleBtn = document.getElementById('btn-toggle-cycle');
+      if (toggleBtn) {
+        toggleBtn.onclick = () => {
+          this.state.showCycleEdge = !this.state.showCycleEdge;
+          if (this.state.showCycleEdge) {
+            this.state.alertFlash = 999999;
+            this.state.alertMsg = "CYCLE DETECTED: GRAPH IS NO LONGER A TREE!";
+            this.playAudioCue('error');
+            toggleBtn.innerHTML = `❌ Remove Edge (Fix Cycle)`;
+            toggleBtn.className = 'btn-visualizer btn btn-sm btn-danger';
+            toggleBtn.style.width = '100%';
+          } else {
+            this.state.alertFlash = 0;
+            toggleBtn.innerHTML = `🔗 Add Edge (Create Cycle)`;
+            toggleBtn.className = 'btn-visualizer btn btn-sm btn-primary';
+            toggleBtn.style.width = '100%';
+          }
+        };
+      }
+    }
+
     if (cuttable) {
       const overlay = document.createElement('div');
       overlay.className = 'canvas-overlay dynamic-visualizer-ui glass-panel';
@@ -355,16 +395,7 @@ class TreeVisualizerClass {
         });
 
         if (showCycle) {
-          this.state.cycleTimer++;
-          if (this.state.cycleTimer === 180) {
-            this.state.showCycleEdge = true;
-            this.state.alertFlash = 600; // Show the red alert banner for 10 seconds
-            this.state.alertMsg = "CYCLE DETECTED: GRAPH IS NO LONGER A TREE!";
-            this.playAudioCue('error');
-          } else if (this.state.cycleTimer === 780) { // 180 + 600 frames = 780
-            this.state.showCycleEdge = false;
-            this.state.cycleTimer = 0;
-          }
+          // Manually managed via buttons, no auto-timer
         }
       }
 
@@ -704,28 +735,12 @@ class TreeVisualizerClass {
     const scanText = document.getElementById('scanVal');
     this.state.currentLvl = 0;
 
-    const startAutoSlide = () => {
-      if (this.autoSlideInterval) clearInterval(this.autoSlideInterval);
-      this.autoSlideInterval = setInterval(() => {
-        this.state.currentLvl = (this.state.currentLvl + 1) % 4;
-        if (slider) {
-          slider.value = this.state.currentLvl;
-        }
-        if (scanText) {
-          scanText.innerText = this.state.currentLvl;
-        }
-      }, 10000);
-    };
-    
     if (slider) {
       slider.oninput = (e) => {
         this.state.currentLvl = parseInt(e.target.value);
         if (scanText) scanText.innerText = this.state.currentLvl;
-        startAutoSlide();
       };
     }
-
-    startAutoSlide();
 
     const loop = () => {
       this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
